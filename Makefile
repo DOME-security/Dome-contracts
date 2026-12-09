@@ -3,7 +3,7 @@
 
 WASM := target/wasm32v1-none/release/dome_registry.wasm
 
-.PHONY: all build test test-wasm fmt lint audit bindings check-bindings clean
+.PHONY: all build test test-wasm budgets fmt lint audit bindings check-bindings clean
 
 all: lint test
 
@@ -17,6 +17,11 @@ test:
 # and the Wasm size limit (docs/resources.md).
 test-wasm: build
 	DOME_REGISTRY_WASM=$(CURDIR)/$(WASM) cargo test --workspace
+
+# Markdown table of CPU, memory, read entries and Wasm size against the
+# budgets; CI posts the same report on every PR.
+budgets: build
+	./scripts/budget-report.sh
 
 fmt:
 	cargo fmt --all

@@ -127,3 +127,58 @@ jobs:
             target/wasm32v1-none/release/dome_registry.wasm
             bindings/ts
           if-no-files-found: error
+
+  budgets:
+    name: Resource budget report
+    runs-on: ubuntu-latest
+    needs: rust
+    # Only this job comments on PRs. A PR from a fork gets a read-only token
+    # whatever is asked here, so the comment step is skipped there and the
+    # report is in the job summary only.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-wasm-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: stellar/stellar-cli@c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd # v28.1.0
+        with:
+          version: ${{ env.STELLAR_CLI_VERSION }}
+      - run: stellar contract build
+      # CPU, memory, read entries and Wasm size against the budgets in
+      # contracts/registry/src/test/wasm.rs. Fails if any budget is exceeded,
+      # after writing the report.
+      - name: Measure budgets
+        id: report
+        run: ./scripts/budget-report.sh budget-report.md
+      - name: Write job summary
+        if: always() && hashFiles('budget-report.md') != ''
+        run: cat budget-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the PR
+        if: >-
+          always() && hashFiles('budget-report.md') != '' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          # One sticky comment per PR, found by the marker the report starts with.
+          id="$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- dome-budget-report -->"))) | .id' | head -n1)"
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@budget-report.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file budget-report.md
+          fi
