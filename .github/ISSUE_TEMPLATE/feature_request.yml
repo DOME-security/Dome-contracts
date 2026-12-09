@@ -1,0 +1,29 @@
+name: Feature or integration idea
+description: Propose a change to the registry, a new integration example, or a docs improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who needs this, and what can't they do today? Integrations with other Stellar projects are especially welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: For contract changes, say which functions, storage, events or error codes change. Events and error codes are append-only.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I read docs/threat-model.md and docs/publication-policy.md, and this doesn't weaken them (or I explain why above).
+          required: true
