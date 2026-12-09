@@ -32,19 +32,22 @@ fi
 generate() {
   local dir="$1"
   "$GENERATOR" generate --wasm "$WASM" --output-dir "$dir" --contract-name dome-registry --overwrite >/dev/null
-  # Set the package name and drop any npm lifecycle scripts: consumers must
-  # be able to install with --ignore-scripts and lose nothing.
+  # Set the package name, apply the npm metadata kept in
+  # bindings/package-meta.json (version, repository, files, publishConfig),
+  # and drop any npm lifecycle scripts: consumers must be able to install
+  # with --ignore-scripts and lose nothing.
   node -e '
     const fs = require("fs");
     const file = process.argv[1] + "/package.json";
     const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
-    pkg.name = process.argv[2];
-    pkg.license = "Apache-2.0";
-    for (const s of ["preinstall", "install", "postinstall", "prepare", "prepublish"]) {
-      if (pkg.scripts) delete pkg.scripts[s];
+    const meta = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+    const out = { name: process.argv[2], ...meta };
+    for (const [k, v] of Object.entries(pkg)) if (!(k in out)) out[k] = v;
+    for (const s of ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly", "prepack", "postpack"]) {
+      if (out.scripts) delete out.scripts[s];
     }
-    fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
-  ' "$dir" "$PACKAGE"
+    fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+  ' "$dir" "$PACKAGE" "$ROOT/bindings/package-meta.json"
   # Ship our own README, and drop the generated .gitignore: the root
   # .gitignore already covers bindings/ts/node_modules and dist.
   cp "$ROOT/scripts/bindings-readme.md" "$dir/README.md"

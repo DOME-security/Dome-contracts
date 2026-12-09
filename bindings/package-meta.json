@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0-beta.1",
+  "description": "TypeScript client for the Dome Registry Soroban contract on Stellar: scan attestations and M-of-N curated malicious-file indicators",
+  "keywords": ["stellar", "soroban", "smart-contract", "security", "malware", "supply-chain", "dome"],
+  "homepage": "https://github.com/DOME-security/Dome-contracts/tree/main/bindings/ts#readme",
+  "bugs": "https://github.com/DOME-security/Dome-contracts/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DOME-security/Dome-contracts.git",
+    "directory": "bindings/ts"
+  },
+  "license": "Apache-2.0",
+  "files": ["dist", "src", "README.md"],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
