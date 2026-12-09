@@ -42,9 +42,18 @@ if dome.is_known_bad(&artifact_sha256) {
 
 ### From TypeScript
 
+The bindings will be published to npm as `@dome-security/registry-bindings` (first release `0.2.0-beta.1`, dist-tag `beta`). **They are not on npm yet.** Until they are, build them from this repository:
+
 ```bash
-npm install --ignore-scripts @dome-security/registry-bindings@beta
+git clone https://github.com/DOME-security/Dome-contracts.git
+cd Dome-contracts/bindings/ts
+npm install --ignore-scripts && npm run build
+
+# then, in your project:
+npm install --ignore-scripts /path/to/Dome-contracts/bindings/ts
 ```
+
+Once it is published, this becomes `npm install --ignore-scripts @dome-security/registry-bindings@beta`. The import below is the same either way.
 
 ```ts
 import { createHash } from "node:crypto";
