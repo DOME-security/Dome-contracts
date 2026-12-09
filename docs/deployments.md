@@ -10,6 +10,28 @@ To check a row, compare the Wasm hash with the code that is live:
 stellar contract fetch --id <CONTRACT_ID> --network testnet -o live.wasm && sha256sum live.wasm
 ```
 
+## Deploying
+
+Deploy to testnet with keys kept in the OS keychain, not a plaintext file:
+
+```bash
+stellar keys generate dome-dev --network testnet --fund --secure-store
+SOURCE=dome-dev ADMIN=$(stellar keys address dome-dev) THRESHOLD=2 ./scripts/deploy.sh
+
+# grant roles by public address (role holders' keys stay on their own devices)
+CONTRACT_ID=C... ADMIN_SOURCE=dome-dev CURATORS="G...,G..." ATTESTERS="G..." ./scripts/init.sh
+
+# seed inert demo data: two curators, one attester (all CLI identities)
+CONTRACT_ID=C... ADMIN_SOURCE=dome-dev \
+CURATOR1=dome-curator-1 CURATOR2=dome-curator-2 ATTESTER=dome-attester \
+./scripts/seed-testnet.sh
+
+# upgrade an existing deployment in place
+CONTRACT_ID=C... ADMIN_SOURCE=dome-dev ./scripts/upgrade.sh
+```
+
+**Protect your keys.** Without `--secure-store`, Stellar CLI identities are saved in plaintext under `~/.config/stellar/identity/`, which is exactly what developer-targeting malware reads. The scripts refuse plaintext identities and raw secret keys (override with `ALLOW_PLAINTEXT_IDENTITY=1` only for a throwaway local key). Use `--secure-store` or a hardware wallet, never commit identity files, and never keep a role key on a machine where you open untrusted repositories. Record every deployment on this page; `deploy.sh` and `upgrade.sh` print the row. Key storage options: [Stellar CLI architecture and key storage](https://developers.stellar.org/docs/tools/cli/agent-cli/reference/architecture).
+
 ## Current
 
 | Network | Contract id | Wasm hash | Version | Admin | Threshold |
