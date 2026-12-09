@@ -28,4 +28,10 @@ For indexers, `registry.parseEvent(topics, data)` decodes a raw contract event i
 
 ## Install
 
-Until the package is published to npm, depend on it by path or git URL. Install with `--ignore-scripts`: this package has no install scripts and never needs them. Don't regenerate it in a `postinstall` hook.
+```bash
+npm install --ignore-scripts @dome-security/registry-bindings@beta
+```
+
+Pre-releases are published under the `beta` dist-tag while the contract is in testnet beta. Each version is built in CI by the *Release bindings* workflow from a tagged commit, with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), so `npm audit signatures` can tie it to that commit. The package version matches the contract version it was generated from (`0.2.0-beta.N` for contract 0.2.0); contract ids per network are in [docs/deployments.md](https://github.com/DOME-security/Dome-contracts/blob/main/docs/deployments.md).
+
+`--ignore-scripts`: this package has no install scripts and never needs them. Don't regenerate it in a `postinstall` hook.
