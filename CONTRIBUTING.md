@@ -1,5 +1,7 @@
 # Contributing to dome-contracts
 
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go to the private report described in [SECURITY.md](SECURITY.md), never to a public issue.
+
 ## Stellar Wave
 
 This repo takes part in the **Stellar Wave Program on Drips**.
@@ -12,7 +14,25 @@ Points are awarded when the issue is closed as completed during an active Wave: 
 
 ## Local setup
 
-You need Rust (the toolchain in `rust-toolchain.toml` is installed automatically) and, to build Wasm, [stellar-cli](https://developers.stellar.org/docs/tools/cli/stellar-cli) v25.2 or newer. Regenerating TypeScript bindings (`make bindings`) also needs Node 22.12+; the generator is pinned in `tools/bindgen` and installed with `npm ci --ignore-scripts`.
+From a fresh machine:
+
+```bash
+# 1. Rust through rustup. rustup reads rust-toolchain.toml on the first cargo
+#    command and installs the pinned toolchain, wasm32v1-none, rustfmt and
+#    clippy. A distro `cargo` without rustup ignores that file.
+#    See https://rustup.rs for other platforms.
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+. "$HOME/.cargo/env"
+
+# 2. Clone and run the unit tests. No Stellar CLI or Node needed for this.
+git clone https://github.com/DOME-security/Dome-contracts.git
+cd Dome-contracts
+make test
+```
+
+`make test` runs the tests of every crate in the workspace. The first run downloads the toolchain and compiles dependencies, which takes a few minutes.
+
+For `make build`, `make test-wasm` and `make check-bindings` you also need [stellar-cli](https://developers.stellar.org/docs/tools/cli/install-cli) v25.2 or newer (CI uses v28.1.0). Regenerating TypeScript bindings (`make bindings`) also needs Node 22.12+; the generator is pinned in `tools/bindgen` and installed with `npm ci --ignore-scripts`.
 
 ```bash
 make lint        # rustfmt check + clippy with warnings as errors
