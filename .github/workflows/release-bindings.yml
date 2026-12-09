@@ -1,0 +1,124 @@
+name: Release bindings
+
+# Publishes bindings/ts to npm as @dome-security/registry-bindings and
+# creates a GitHub release, from a tag named bindings-v<version>:
+#
+#   git tag -s bindings-v0.2.0-beta.1 && git push origin bindings-v0.2.0-beta.1
+#
+# <version> must equal "version" in bindings/package-meta.json. Pre-release
+# versions (with a "-") go to the npm dist-tag "beta", others to "latest".
+#
+# Needs an npm automation token with publish rights on the @dome-security
+# scope, stored as the NPM_TOKEN secret of the "npm" environment. Once the
+# package exists, npm trusted publishing can replace the token.
+
+on:
+  push:
+    tags: ["bindings-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-bindings
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  STELLAR_CLI_VERSION: v28.1.0
+  PACKAGE: "@dome-security/registry-bindings"
+
+jobs:
+  release:
+    name: Publish to npm and create the GitHub release
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag must match the package version
+        id: version
+        run: |
+          tag_version="${GITHUB_REF_NAME#bindings-v}"
+          pkg_version="$(jq -r .version bindings/ts/package.json)"
+          meta_version="$(jq -r .version bindings/package-meta.json)"
+          if ! [[ "$tag_version" == "$pkg_version" && "$tag_version" == "$meta_version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match bindings/ts/package.json ($pkg_version) and bindings/package-meta.json ($meta_version)"
+            exit 1
+          fi
+          if [[ "$tag_version" == *-* ]]; then dist_tag=beta; else dist_tag=latest; fi
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
+      - name: Install toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: stellar/stellar-cli@c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd # v28.1.0
+        with:
+          version: ${{ env.STELLAR_CLI_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      # What gets published must be exactly what the tagged contract
+      # generates: rebuild the Wasm and compare.
+      - name: Committed bindings match the tagged contract
+        run: make check-bindings
+      - name: Build and pack
+        working-directory: bindings/ts
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+          npm run build
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist_tag }}
+        run: |
+          # A re-run after a failed release step must not fail here.
+          if npm view "$PACKAGE@$VERSION" version >/dev/null 2>&1; then
+            echo "$PACKAGE@$VERSION is already on npm; skipping publish"
+            exit 0
+          fi
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "::error::NPM_TOKEN is not set in the npm environment"
+            exit 1
+          fi
+          npm publish "$RUNNER_TEMP"/dome-security-registry-bindings-"$VERSION".tgz \
+            --provenance --access public --tag "$DIST_TAG"
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist_tag }}
+        run: |
+          wasm=target/wasm32v1-none/release/dome_registry.wasm
+          tgz="$RUNNER_TEMP/dome-security-registry-bindings-$VERSION.tgz"
+          (cd "$(dirname "$wasm")" && sha256sum dome_registry.wasm) > "$RUNNER_TEMP/SHA256SUMS"
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$tgz")") >> "$RUNNER_TEMP/SHA256SUMS"
+          {
+            echo "TypeScript bindings for the Dome Registry, generated from the contract at this tag."
+            echo
+            echo '```bash'
+            echo "npm install --ignore-scripts $PACKAGE@$VERSION"
+            echo '```'
+            echo
+            echo "- npm: https://www.npmjs.com/package/$PACKAGE/v/$VERSION (dist-tag \`$DIST_TAG\`, with provenance)"
+            echo "- Contract Wasm sha256: \`$(sha256sum "$wasm" | cut -d' ' -f1)\`; compare it with docs/deployments.md and \`stellar contract fetch\`."
+            echo "- Contract ids per network: docs/deployments.md"
+            echo
+            echo "Testnet beta: the contract has not been independently reviewed. Don't use it on mainnet."
+          } > "$RUNNER_TEMP/notes.md"
+          prerelease=()
+          [[ "$DIST_TAG" == beta ]] && prerelease=(--prerelease)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME exists; skipping"
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Registry bindings $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            --verify-tag "${prerelease[@]}" \
+            "$tgz" "$wasm" "$RUNNER_TEMP/SHA256SUMS"
