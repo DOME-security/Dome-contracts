@@ -50,6 +50,8 @@ fn wasm() -> Option<std::vec::Vec<u8>> {
 fn wasm_size_is_within_budget() {
     let Some(wasm) = wasm() else { return };
     std::println!("wasm size: {} bytes", wasm.len());
+    // Machine-readable line for scripts/budget-report.sh.
+    std::println!("budget-report|wasm_size|{}|{MAX_WASM_BYTES}", wasm.len());
     assert!(
         wasm.len() <= MAX_WASM_BYTES,
         "Wasm is {} bytes, budget is {MAX_WASM_BYTES}",
@@ -148,6 +150,16 @@ fn check(env: &Env, name: &str) {
         .find(|b| b.name == name)
         .unwrap_or_else(|| panic!("no budget for {name}"));
     let reads = r.disk_read_entries + r.memory_read_entries;
+    // Machine-readable line for scripts/budget-report.sh, printed before the
+    // asserts so a call over budget still shows up in the report.
+    std::println!(
+        "budget-report|call|{name}|{}|{}|{}|{}|{reads}|{}",
+        r.instructions,
+        b.cpu,
+        r.mem_bytes,
+        b.mem,
+        b.reads
+    );
     assert!(
         r.instructions <= b.cpu,
         "{name}: cpu {} > budget {}",
