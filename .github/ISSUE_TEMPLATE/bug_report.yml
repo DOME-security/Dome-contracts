@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in the contract, scripts, bindings or docs doesn't work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security problems go to the private report on the Security tab, not here** (see SECURITY.md).
+        Never attach malware samples: use hashes, advisory links or inert reproductions.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Registry contract (contracts/registry)
+        - Example contracts (contracts/examples)
+        - Scripts (scripts/)
+        - TypeScript bindings (bindings/ts)
+        - CI
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A failing test, a `stellar contract invoke` on testnet or a local network, or commands from a fresh clone.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      description: Output of `git rev-parse --short HEAD`, the bindings version, or the contract id from docs/deployments.md.
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, `rustc --version`, `stellar --version`, `node --version` as relevant.

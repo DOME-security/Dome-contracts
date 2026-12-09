@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/DOME-security/Dome-contracts/security/policy
+    about: Please report security problems privately, never in a public issue. See SECURITY.md.
+  - name: Stellar Wave on Drips
+    url: https://www.drips.network/wave
+    about: To work on a Wave issue, apply in the Drips Wave app and wait to be assigned.
