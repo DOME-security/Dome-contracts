@@ -2,6 +2,8 @@
 
 The registry must stay cheap to call and well inside network limits. The budgets below are enforced by [`contracts/registry/src/test/wasm.rs`](../contracts/registry/src/test/wasm.rs) against the real contract Wasm (`make test-wasm`, and CI on every PR). A PR that needs more must raise the budget in both places and explain why.
 
+Every PR gets a report of these numbers against their budgets: the *Resource budget report* CI job writes it to the job summary and, for PRs from branches in this repo, to a comment on the PR. Run `make budgets` for the same table locally.
+
 ## Wasm size
 
 | | Bytes |
