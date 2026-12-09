@@ -1,0 +1,22 @@
+[package]
+name = "dome-example-bounty-escrow"
+version = "0.1.0"
+description = "Example: a bounty escrow that refuses to pay for a file the Dome Registry lists as known bad"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+# Only the tests use the registry crate, to run the real contract next to
+# this one. The contract itself talks to it through the trait in lib.rs.
+dome-registry = { path = "../../registry" }

@@ -629,6 +629,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dome-example-bounty-escrow"
+version = "0.1.0"
+dependencies = [
+ "dome-registry",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "dome-registry"
 version = "0.2.0"
 dependencies = [
