@@ -2,6 +2,7 @@
 //! for the allowed path and for the rejected path.
 
 mod attestations;
+mod contract_accounts;
 mod indicators;
 mod props;
 mod roles;

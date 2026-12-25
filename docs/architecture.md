@@ -99,6 +99,11 @@ The contract design (storage model, roles and interface) is documented below, wi
 | **Attester** | Publish scan attestations and retract its own | Admin (v1); repo self-attestation planned (v2) |
 | **Anyone** | Read everything, pay to extend TTLs | — |
 
+**Contract accounts as role holders:** Every role (`admin`, `curator`, `attester`) is stored as a plain `Address`, so a Soroban contract (for example a DAO, timelock or custom multisig) can hold any role on equal footing with a classic Stellar account:
+- **Direct cross-contract calls:** When a role-holding contract `C` calls `propose`, `approve`, `retract`, `attest`, `retract_attestation` or an admin entrypoint directly from its own code and passes `env.current_contract_address()`, Soroban's invoker authorization automatically satisfies `require_auth()` for that immediate sub-call without an external signature entry for `C`.
+- **Nested / routed calls:** Invoker authorization is non-transitive. If an outer router or executor contract `R` calls `DomeRegistry` on behalf of `C` (`R → DomeRegistry` naming `C`), the host rejects the call unless `C` explicitly authorizes the `DomeRegistry` sub-invocation in the transaction's authorization tree (via `C`'s `__check_auth` custom account implementation or an inner `C.require_auth_for_args` frame). Another contract can never impersonate `C` merely by passing `C`'s address.
+- **Role revocation:** Removing a contract curator or attester immediately stops its past pending approvals from counting toward activation and blocks further writes or self-retractions, matching classic account behavior.
+
 **Interface** ([`contracts/registry/src/lib.rs`](../contracts/registry/src/lib.rs)):
 
 ```rust
