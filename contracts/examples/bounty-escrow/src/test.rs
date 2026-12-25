@@ -1,6 +1,8 @@
 //! Runs the escrow against the real Dome Registry contract (registered
 //! natively from the `dome-registry` crate) and a Stellar Asset Contract.
 
+mod props;
+
 use soroban_sdk::{
     testutils::{Address as _, Events as _, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},

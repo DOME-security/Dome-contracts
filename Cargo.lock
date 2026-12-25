@@ -590,6 +590,7 @@ name = "dome-example-bounty-escrow"
 version = "0.1.0"
 dependencies = [
  "dome-registry",
+ "proptest",
  "soroban-sdk",
 ]
 

@@ -17,6 +17,7 @@ soroban-sdk = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 # Only the tests use the registry crate, to run the real contract next to
 # this one. The contract itself talks to it through the trait in lib.rs.
 dome-registry = { path = "../../registry" }
